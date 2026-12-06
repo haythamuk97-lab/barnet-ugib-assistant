@@ -117,6 +117,16 @@ footer{max-width:1180px;margin:0 auto 28px;padding:0 18px;color:var(--muted);fon
 <section class="panel result">
 <h2>Generated clinical impression & plan</h2>
 <div id="result" class="empty">Complete the assessment and select “Generate impression & initial plan”. The output will appear here.</div>
+<div class="ai-chat" id="guidelinesChat">
+ <div class="ai-chat-head"><span class="ai-chat-icon" aria-hidden="true">✦</span><h3>AI Guidelines Assistant</h3></div>
+ <p class="ai-chat-sub">Ask a question about AUGIB guidelines at any time. Any assessment details you have entered will be shared as context; otherwise you can ask a general guideline question.</p>
+ <form onsubmit="askGuidelines(event)">
+  <label class="top" for="guidelinesQuestion">Your question</label>
+  <textarea id="guidelinesQuestion" maxlength="1200" placeholder="e.g. What dose of ceftriaxone is recommended for suspected variceal bleeding?" required></textarea>
+  <div class="ai-chat-actions"><small>Do not enter patient names, dates of birth or other identifiers.</small><button id="guidelinesSend" type="submit">Ask guidelines assistant</button></div>
+ </form>
+ <div id="guidelinesAnswer" class="ai-chat-answer" role="status" aria-live="polite"></div>
+</div>
 </section>
 </main>
 <footer><div class="footer-inner"><span><strong>Royal Free London NHS Foundation Trust · Barnet Hospital</strong><br>Clinical decision-support prototype based on the AUGIB Bundle draft.</span><span>Not a substitute for senior review, local policies or clinical judgement. Verify medication, transfusion and endoscopy decisions locally.</span></div></footer>
@@ -240,7 +250,7 @@ let plan=[];
  window.currentCaseContext={mainPresentingFeature:symptoms[0]||'',stability:unstable==='yes'?'Unstable':unstable==='no'?'Stable':'Not established',gbs:g.complete?String(g.score):'Incomplete',varicealRisk:risk.length?risk.join(', '):'No known risk factors selected',clinicalImpression:impression,managementPathway:pathwayTitle};
  window.guidelinesHistory=[];
  document.getElementById('result').className='output';
- document.getElementById('result').innerHTML=status+scoreHtml+'<hr><div class="output-section"><div class="output-heading"><h3>Clinical impression</h3><button class="copy-btn secondary" onclick="copySection(\'impressionText\')">Copy impression</button></div><p id="impressionText">'+impression+'</p></div><div class="output-section"><div class="output-heading"><h3>Initial management plan</h3><button class="copy-btn secondary" onclick="copySection(\'planText\')">Copy plan</button></div><div id="planText"><p class="pathway-title">'+pathwayTitle+'</p><ol>'+plan.map(x=>'<li>'+x+'</li>').join('')+'</ol></div></div><div class="ai-chat" id="guidelinesChat"><div class="ai-chat-head"><span class="ai-chat-icon" aria-hidden="true">✦</span><h3>AI Guidelines Assistant</h3></div><p class="ai-chat-sub">Ask a short question about this case. Answers use the local AUGIB draft, BSG Care Bundle 2020 and NICE CG141, with the source shown first.</p><form onsubmit="askGuidelines(event)"><label class="top" for="guidelinesQuestion">Your question</label><textarea id="guidelinesQuestion" maxlength="1200" placeholder="e.g. What dose of ceftriaxone is recommended for suspected variceal bleeding?" required></textarea><div class="ai-chat-actions"><small>Do not enter patient names, dates of birth or other identifiers.</small><button id="guidelinesSend" type="submit">Ask guidelines assistant</button></div></form><div id="guidelinesAnswer" class="ai-chat-answer" role="status" aria-live="polite"></div></div>';
+ document.getElementById('result').innerHTML=status+scoreHtml+'<hr><div class="output-section"><div class="output-heading"><h3>Clinical impression</h3><button class="copy-btn secondary" onclick="copySection(\'impressionText\')">Copy impression</button></div><p id="impressionText">'+impression+'</p></div><div class="output-section"><div class="output-heading"><h3>Initial management plan</h3><button class="copy-btn secondary" onclick="copySection(\'planText\')">Copy plan</button></div><div id="planText"><p class="pathway-title">'+pathwayTitle+'</p><ol>'+plan.map(x=>'<li>'+x+'</li>').join('')+'</ol></div></div>';
 
 }
 async function askGuidelines(event){
@@ -250,10 +260,27 @@ async function askGuidelines(event){
  const answerBox=document.getElementById('guidelinesAnswer');
  const question=field.value.trim();
  if(!question)return;
+ // Build context from fields entered so far; leave missing values unspecified.
+ const presentation=document.getElementById('presentation').value;
+ const currentGbs=gbs();
+ const unstableChoice=document.querySelector('input[name="unstable"]:checked');
+ const currentRisk=[];
+ if(checked('alcohol'))currentRisk.push('alcoholic liver disease');
+ if(checked('cld'))currentRisk.push('chronic liver disease / cirrhosis');
+ if(checked('varices'))currentRisk.push('previous oesophageal varices');
+ if(checked('varicealbleed'))currentRisk.push('previous variceal bleeding');
+ const liveContext={
+  mainPresentingFeature:presentation||'',
+  stability:unstableChoice?(unstableChoice.value==='yes'?'Unstable':'Stable'):'',
+  gbs:currentGbs.complete?String(currentGbs.score):'Incomplete / not fully entered',
+  varicealRisk:currentRisk.length?currentRisk.join(', '):'No risk factors selected',
+  clinicalImpression:window.currentCaseContext?.clinicalImpression||'',
+  managementPathway:window.currentCaseContext?.managementPathway||''
+ };
  button.disabled=true;button.textContent='Checking guidelines…';
  answerBox.style.display='block';answerBox.className='ai-chat-answer';answerBox.textContent='Checking the supplied guidelines…';
  try{
-  const response=await fetch('/.netlify/functions/ask-guidelines',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,caseContext:window.currentCaseContext||{},history:window.guidelinesHistory||[]})});
+  const response=await fetch('/.netlify/functions/ask-guidelines',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,caseContext:liveContext,history:window.guidelinesHistory||[]})});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'The assistant could not answer.');
   answerBox.textContent=data.answer;
@@ -265,7 +292,7 @@ async function askGuidelines(event){
  finally{button.disabled=false;button.textContent='Ask guidelines assistant';}
 }
 function copySection(id){let el=document.getElementById(id);let text=el.innerText;navigator.clipboard?.writeText(text).then(()=>alert('Copied')).catch(()=>alert('Please select and copy the text manually.'))}
-function resetForm(){document.querySelectorAll('input').forEach(x=>{if(x.type==='checkbox')x.checked=false;else if(x.type==='radio')x.checked=x.value==='no';else x.value=''});document.getElementById('presentation').value='';document.getElementById('sex').value='';document.getElementById('result').className='empty';document.getElementById('result').innerText='Complete the assessment and select “Generate impression & initial plan”. The output will appear here.'}
+function resetForm(){document.querySelectorAll('input').forEach(x=>{if(x.type==='checkbox')x.checked=false;else if(x.type==='radio')x.checked=x.value==='no';else x.value=''});document.getElementById('presentation').value='';document.getElementById('sex').value='';document.getElementById('result').className='empty';document.getElementById('result').innerText='Complete the assessment and select “Generate impression & initial plan”. The output will appear here.';window.currentCaseContext={};window.guidelinesHistory=[];const answer=document.getElementById('guidelinesAnswer');if(answer){answer.style.display='none';answer.textContent='';answer.className='ai-chat-answer';}document.getElementById('guidelinesQuestion').value=''}
 </script>
 <div class="install-help" id="installHelp" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle">
  <div class="install-help-card"><h3 id="installHelpTitle">Add Barnet UGIB Assistant to your Home Screen</h3>
