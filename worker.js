@@ -57,11 +57,13 @@ function jsonResponse(status, body) {
 
 async function handleGuidelines(request, env) {
   if (request.method !== "POST") return jsonResponse(405, { error: "Method not allowed." });
-  if (!env.OPENAI_API_KEY) return jsonResponse(503, { error: "The AI assistant is not configured. Add OPENAI_API_KEY as a Cloudflare Worker secret." });
+  if (!env.GEMINI_API_KEY) return jsonResponse(503, { error: "The AI assistant is not configured. Add GEMINI_API_KEY as a Cloudflare Worker secret." });
+
   let body;
   try { body = await request.json(); } catch { return jsonResponse(400, { error: "Invalid request." }); }
   const question = typeof body.question === "string" ? body.question.trim() : "";
   if (!question || question.length > 1200) return jsonResponse(400, { error: "Enter a question (maximum 1,200 characters)." });
+
   const cc = body.caseContext && typeof body.caseContext === "object" ? body.caseContext : {};
   const safeCase = {
     mainPresentingFeature: String(cc.mainPresentingFeature || "").slice(0, 120),
@@ -71,34 +73,64 @@ async function handleGuidelines(request, env) {
     clinicalImpression: String(cc.clinicalImpression || "").slice(0, 500),
     managementPathway: String(cc.managementPathway || "").slice(0, 180)
   };
-  const history = Array.isArray(body.history) ? body.history.slice(-4).map(m => ({ role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.content) || "").slice(0, 1200) })) : [];
-  const input = [
-    { role: "system", content: SYSTEM_INSTRUCTIONS },
-    ...history,
-    { role: "user", content: `CASE CONTEXT (may be incomplete; do not infer missing values):\n${JSON.stringify(safeCase)}\n\nQUESTION:\n${question}` }
-  ];
+  const rawHistory = Array.isArray(body.history) ? body.history.slice(-4) : [];
+  const history = [];
+  for (const m of rawHistory) {
+    const role = m && m.role === "assistant" ? "model" : "user";
+    const text = String((m && m.content) || "").slice(0, 1200);
+    if (!text) continue;
+    const previous = history[history.length - 1];
+    if (previous && previous.role === role) previous.parts[0].text += `\n${text}`;
+    else history.push({ role, parts: [{ text }] });
+  }
+  // Gemini conversation history must begin with a user turn.
+  if (history[0]?.role === "model") history.shift();
+
+  const userMessage = `CASE CONTEXT (may be incomplete; do not infer missing values):\n${JSON.stringify(safeCase)}\n\nQUESTION:\n${question}`;
+  const contents = [...history, { role: "user", parts: [{ text: userMessage }] }];
+  const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+
   try {
-    const upstream = await fetch("https://api.openai.com/v1/responses", {
+    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: env.OPENAI_MODEL || "gpt-6.2-astra", input, max_output_tokens: 160 })
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": env.GEMINI_API_KEY
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTIONS }] },
+        contents,
+        generationConfig: { maxOutputTokens: 220, temperature: 0.2 }
+      })
     });
+
     const raw = await upstream.text();
     let data = {};
     try { data = raw ? JSON.parse(raw) : {}; } catch {
-      console.error("OpenAI returned a non-JSON response; status:", upstream.status);
+      console.error("Gemini returned a non-JSON response; status:", upstream.status);
       return jsonResponse(502, { error: "The AI service returned an unreadable response. Please try again." });
     }
+
     if (!upstream.ok) {
-      console.error("OpenAI API error:", upstream.status, data?.error?.type || "unknown_error", data?.error?.code || "");
-      return jsonResponse(502, { error: "The AI service could not answer just now. Check the Cloudflare Worker logs or API configuration." });
+      console.error("Gemini API error:", upstream.status, data?.error?.status || "unknown_error", data?.error?.message || "");
+      return jsonResponse(502, { error: "The AI service could not answer just now. Check the Cloudflare Worker logs or Gemini API configuration." });
     }
-    let answer = data.output_text || "";
-    if (!answer && Array.isArray(data.output)) answer = data.output.flatMap(item => item.content || []).filter(item => item.type === "output_text").map(item => item.text).join("\n");
-    if (!answer.trim()) return jsonResponse(502, { error: "No answer was returned. Please try again." });
+
+    const answer = (data?.candidates || [])
+      .flatMap(candidate => candidate?.content?.parts || [])
+      .filter(part => typeof part.text === "string")
+      .map(part => part.text)
+      .join("\n");
+
+    if (!answer.trim()) {
+      const reason = data?.promptFeedback?.blockReason || data?.candidates?.[0]?.finishReason || "empty_response";
+      console.error("Gemini returned no answer:", reason);
+      return jsonResponse(502, { error: "No answer was returned. Please try again or review the question." });
+    }
+
     return jsonResponse(200, { answer: answer.trim() });
   } catch (error) {
-    console.error("Guidelines assistant request failed:", error?.message || "unknown error");
+    console.error("Guidelines assistant Gemini request failed:", error?.message || "unknown error");
     return jsonResponse(502, { error: "Unable to contact the AI service. Please try again." });
   }
 }
