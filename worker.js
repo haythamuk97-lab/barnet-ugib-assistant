@@ -88,7 +88,7 @@ async function handleGuidelines(request, env) {
 
   const userMessage = `CASE CONTEXT (may be incomplete; do not infer missing values):\n${JSON.stringify(safeCase)}\n\nQUESTION:\n${question}`;
   const contents = [...history, { role: "user", parts: [{ text: userMessage }] }];
-  const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
   try {
     const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
