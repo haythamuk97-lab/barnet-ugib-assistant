@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "barnet-ugib-assistant",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/.netlify/functions/*", "/api/*"]
+  }
+}
