@@ -13,7 +13,7 @@ GBS: calculate at presentation before endoscopy. GBS 0–1: consider outpatient 
 
 Suspected variceal bleeding: known/suspected cirrhosis or advanced chronic liver disease with AUGIB; treat immediately and do not wait for endoscopy. Terlipressin 2 mg IV 6-hourly (QDS), start as soon as variceal bleeding suspected; caution in ischaemic heart disease or peripheral vascular disease. Give IV prophylactic antibiotics as soon as possible in suspected cirrhosis/variceal bleeding. Local regimen if confirmed by local antimicrobial policy: ceftriaxone 1 g IV once daily (OD); confirm with local antimicrobial policy/microbiology/pharmacy. Typical duration 5–7 days depending on clinical course and specialist antimicrobial advice. Consider IV erythromycin 250 mg 30–120 minutes before endoscopy for significant/ongoing UGIB or suspected large gastric clot burden; not routine for every patient. Metoclopramide is not routinely recommended as an alternative prokinetic for AUGIB. Arrange OGD within 12h of presentation after appropriate resuscitation.
 
-Non-variceal AUGIB: no routine terlipressin, prophylactic antibiotics, or pre-endoscopy PPI. Endoscopy within 24h for admitted patients unless instability requires earlier endoscopy.
+Non-variceal AUGIB: no routine terlipressin or prophylactic antibiotics. Pre-endoscopy PPI is NOT recommended routinely for suspected AUGIB. Exception in the local RFL/Barnet guidance: if there is a separate clinical suspicion/diagnosis of gastritis or peptic ulcer disease, use ONE of the following options following clinical review and local formulary policy: IV pantoprazole 40 mg BD OR IV omeprazole 20 mg BD OR lansoprazole 30 mg OD (route not specified in the supplied local wording). This exception is not a routine pre-endoscopy PPI recommendation for all AUGIB patients. Endoscopy within 24h for admitted patients unless instability requires earlier endoscopy.
 
 
 Outpatient: GBS 0–1 only consider after senior/on-call review and confirmation clinically suitable. Ensure haemodynamic stability, no ongoing/recurrent bleeding, tolerating oral intake, medication review, follow-up/investigations and safety-netting. NSAIDs avoid/stop where possible. Do not routinely prescribe PPI solely for suspected UGIB before endoscopy; consider only for another clear indication. Suspected variceal bleeding is NOT an outpatient pathway.`;
@@ -49,7 +49,11 @@ SOURCE RULES:
 - The five sources are: local RFL/Barnet AUGIB draft; BSG 2020 care bundle; official NICE CG141; ACG 2021 guideline; and the supplied NICE guideline summary.
 - Prioritise the local RFL/Barnet draft for local workflow. Use BSG, NICE and ACG for their own recommendations, always naming the source.
 - NICE summary is secondary only. If it differs from or omits detail in official NICE CG141, prefer official NICE CG141.
+- If more than one supplied guideline addresses the question, report the recommendation from EACH relevant guideline separately, even when they agree. Use clear labels such as “Local RFL/Barnet”, “BSG 2020”, “NICE CG141”, “ACG 2021” and “NICE secondary summary”.
+- Do not give only a single blended answer when multiple sources contain relevant information. Compare the recommendations side by side in concise bullet points or separate labelled lines.
+- If a supplied guideline does not address the question, say “Not addressed in this guideline” only when that distinction is useful; never imply that silence means agreement.
 - If sources differ, state the difference and attribute each recommendation; do not silently reconcile them.
+- For the local pre-endoscopy PPI exception, clearly distinguish the local RFL/Barnet recommendation from NICE CG141, which says not to offer acid suppression before endoscopy for suspected non-variceal AUGIB, and from BSG/ACG where no matching separate-indication regimen is specified in the supplied extracts. Do not present the local exception as a national recommendation.
 - The supplied local RFL document has an incomplete/blank post-endoscopy section. For post-endoscopy ulcer-bleeding questions, use only the relevant BSG/NICE/ACG material below and explicitly identify the source; do not present it as an approved local Barnet protocol.
 - ACG post-endoscopy recommendations apply to bleeding peptic ulcers and must not be generalised to all causes of AUGIB.
 - If the requested fact, dose, frequency, duration, threshold or local process is not specified, say: “Not specified in the supplied guidelines.”
@@ -123,7 +127,7 @@ async function handleGuidelines(request, env) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTIONS }] },
         contents,
-        generationConfig: { maxOutputTokens: 360, temperature: 0.2 }
+        generationConfig: { maxOutputTokens: 600, temperature: 0.2 }
       })
     });
 
