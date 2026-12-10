@@ -217,6 +217,11 @@ footer{margin-top:28px;padding:17px 3px;border-top:1px solid var(--line);display
 <section class="panel result">
 <h2>Generated clinical impression & plan</h2>
 <div id="result" class="empty">Complete the assessment and select “Generate impression & initial plan”. The output will appear here.</div>
+<h3>Transfusion guidance</h3>
+<div class="hint">Open the transfusion guidance for red blood cell thresholds and targets.</div>
+<button class="guideline-trigger" type="button" onclick="openGuidelineModal('transfusionGuidance')">▤ Transfusion guidance</button>
+<h3>Anticoagulant & antiplatelet guidance</h3>
+<div class="hint">Open the local medication guidance table for stopping and restarting antithrombotic therapy.</div>
 <button class="guideline-trigger" type="button" onclick="openGuidelineModal('ugibAntithrombotics')">▤ Antithrombotic guidance</button>
 <div class="ai-chat" id="guidelinesChat">
  <div class="ai-chat-head"><span class="ai-chat-icon" aria-hidden="true">✦</span><h3>UGIB Guidelines Assistant</h3></div>
@@ -228,7 +233,6 @@ footer{margin-top:28px;padding:17px 3px;border-top:1px solid var(--line);display
  </form>
  <div id="guidelinesAnswer" class="ai-chat-answer" role="status" aria-live="polite"></div>
 </div>
-<button class="guideline-trigger" type="button" onclick="openGuidelineModal('transfusionGuidance')">▤ Transfusion guidance</button>
 </section>
 
   </div>
@@ -270,12 +274,15 @@ footer{margin-top:28px;padding:17px 3px;border-top:1px solid var(--line);display
    <section class="panel result-panel">
     <h2>Clinical impression & initial plan</h2>
     <div id="lgResult" class="empty">Complete the assessment to calculate the Shock Index and Oakland Score. Results and pathway guidance will appear here.</div>
+    <h3>Transfusion guidance</h3>
+    <div class="hint">Open the transfusion guidance for red blood cell thresholds and targets.</div>
+    <button class="guideline-trigger" type="button" onclick="openGuidelineModal('transfusionGuidance')">▤ Transfusion guidance</button>
     <h3>Anticoagulant & antiplatelet guidance</h3>
     <div class="hint">Open the local medication guidance table for stopping and restarting antithrombotic therapy.</div>
     <button class="guideline-trigger" type="button" onclick="openGuidelineModal('lgibAnticoagulation')">▤ Anticoagulation guideline</button>
     <div class="ai-chat" id="lgibGuidelinesChat">
      <div class="ai-chat-head"><span class="ai-chat-icon" aria-hidden="true">✦</span><h3>LGIB Guidelines Assistant</h3></div>
-     <p class="ai-chat-sub">Ask a question about the guidance. Assessment details entered in the LGIB pathway will be shared as context. This uses the same AI endpoint and access as the UGIB assistant; its current backend guidance remains UGIB-focused until you update it.</p>
+     <p class="ai-chat-sub">Ask a question about the guidance. Assessment details entered in the LGIB pathway will be shared as context. This uses the combined UGIB/LGIB guidelines assistant. The response is based on the pathway selected and the clinical context entered.</p>
      <form onsubmit="askGuidelines(event,'lgib')">
       <label class="top" for="lgibGuidelinesQuestion">Your question</label>
       <textarea id="lgibGuidelinesQuestion" maxlength="1200" placeholder="e.g. What should I consider in a patient with ongoing LGIB taking a DOAC?" required></textarea>
@@ -283,7 +290,7 @@ footer{margin-top:28px;padding:17px 3px;border-top:1px solid var(--line);display
      </form>
      <div id="lgibGuidelinesAnswer" class="ai-chat-answer" role="status" aria-live="polite"></div>
     </div>
-    <div class="reference-card"><strong>Source:</strong> Acute Lower Gastrointestinal Bleeding Management Pathway, North Middlesex University Hospital, Version 2.0, published 08/09/2025. The document's flowchart is labelled 2020 and should be checked against the current controlled Trust version before clinical implementation.</div>
+    <div class="reference-card"><strong>Source:</strong> LGIB – RFL Trust / NMUH, Acute Lower Gastrointestinal Bleeding Management Pathway, Version 2.0, published 08/09/2025. The document's flowchart is labelled 2020 and should be checked against the current controlled Trust version before clinical implementation.</div>
     <button class="guideline-trigger" type="button" onclick="openGuidelineModal('transfusionGuidance')">▤ Transfusion guidance</button>
    </section>
   </div>
@@ -386,7 +393,7 @@ let plan=[];
   plan.push('Keep NBM (IV dextrose as needed).');
   plan.push('Repeat bloods: FBC, U&E, LFTs, coagulation and VBG.');
   plan.push('Consider RBC transfusion if Hb is dropping rapidly or <70–80 g/L; use clinical judgement and the local transfusion protocol.');
-  plan.push('Hold anticoagulation; discuss with haematology for reversal if ongoing bleeding.');
+  plan.push('Hold anticoagulation; discuss reversal with Haematology if bleeding is ongoing.');
   plan.push('Urgent Gastro review – Bleep 2865 (if out of hours, submit EPR referral).');
   plan.push('If still unstable, make a PAART referral.');
   plan.push('IV pantoprazole 40 mg BD.');
@@ -412,7 +419,7 @@ let plan=[];
   plan.push('Monitor for recurrent bleeding + observations.');
   plan.push('Repeat FBC / VBG in the next 12–24 hours.');
   plan.push('Review anticoagulants and antiplatelets; individualise continuation or interruption with senior / specialist advice, considering bleeding and thrombotic risks.');
-  plan.push('Inpatient Gastro EPR referral.');
+  plan.push('Submit an inpatient Gastro EPR referral.');
   plan.push('IV pantoprazole 40 mg BD.');
   plan.push('IV metoclopramide 10 mg PRN, to be given 30 minutes before OGD (check contraindications and local prescribing guidance).');
  } else if(unstable!=='yes' && unstable!=='unknown' && g.complete && g.score<=1){
@@ -537,17 +544,17 @@ function generateLGIB(){
  let pathway='',plan=[];
  if(unstable){
   pathway='Unstable LGIB – urgent admission';
-  plan=['Admit patient.','G&S + large-bore IV cannulas + IV fluids.','Keep NBM (IV dextrose as needed).','Repeat bloods: FBC, U&E, LFTs, coagulation and VBG.','Consider RBC transfusion if Hb is dropping rapidly or <70–80 g/L; use clinical judgement and the local transfusion protocol.','Hold anticoagulation; discuss with haematology for reversal if ongoing bleeding.','If still unstable, make a PAART referral.','Urgent CT angiography (CTA).','If active bleeding is identified: discuss with SpR, then interventional radiology for embolisation (via switchboard).','If not suitable for embolisation: surgical review (Bleep 2717, 2716).','If CTA does not identify a lower GI source: urgent/emergency OGD, followed by colonoscopy if needed – Bleep 2865 (if out of hours, submit EPR referral).'];
+  plan=['Admit the patient.','G&S + large-bore IV cannulas + IV fluids.','Keep NBM (IV dextrose as needed).','Repeat bloods: FBC, U&E, LFTs, coagulation and VBG.','Consider RBC transfusion if Hb is dropping rapidly or <70–80 g/L; use clinical judgement and the local transfusion protocol.','Hold anticoagulation; discuss reversal with Haematology if bleeding is ongoing.','If still unstable, make a PAART referral.','Urgent CT angiography (CTA).','If active bleeding is identified, discuss with SpR and then refer to interventional radiology for embolisation (via switchboard).','If not suitable for embolisation: surgical review (Bleep 2717, 2716).','If CTA does not identify a lower GI source: urgent/emergency OGD, followed by colonoscopy if needed – Bleep 2865 (if out of hours, submit EPR referral).'];
  }else if(o.score>8){
   pathway='Stable major LGIB – admit';
   plan=['Admit for further investigation and monitoring.','G&S + IV access.','NBM from 06:00; sips of water until midday.','Monitor for recurrent bleeding + observations.','Repeat FBC / VBG in the next 12–24 hours.','Review anticoagulants and antiplatelets; individualise continuation or interruption with senior / specialist advice, considering bleeding and thrombotic risks.','Consider full bowel preparation if for colonoscopy tomorrow.','Inpatient colonoscopy on the next available list – make Gastro EPR referral.'];
  }else{
   pathway='Stable minor LGIB – potential discharge';
-  plan=['Discuss the case with the Surgical or Gastro Registrar (if in hours), aiming for discharge.','Confirm haemodynamic stability, no ongoing or recurrent bleeding, and that the patient tolerates oral intake.','Medication review – do not routinely stop antiplatelet or anticoagulant therapy; individualise decisions according to indication, bleeding status and senior / specialist advice.','Consider urgent outpatient colonoscopy via the 2-week-wait pathway.','Provide clear safety-netting and follow-up.','If melena might need outpatient OGD in addition to colonoscopy.'];
+  plan=['Discuss the case with the Surgical or Gastro Registrar (if in hours), aiming for discharge.','Confirm haemodynamic stability, no ongoing or recurrent bleeding, and that the patient tolerates oral intake.','Medication review – do not routinely stop antiplatelet or anticoagulant therapy; individualise decisions according to indication, bleeding status and senior / specialist advice.','Consider urgent outpatient colonoscopy via the 2-week-wait pathway.','Provide clear safety-netting and follow-up.','If melaena is present, the patient may also need an outpatient OGD in addition to colonoscopy.'];
  }
  const impression=presentation+' – suspected acute LGIB; '+stability+'; Shock Index '+si.toFixed(2)+'; Oakland Score '+o.score+'. Pathway: '+pathway+'.';
  result.className='output';
- result.innerHTML=status+scoreHtml+'<hr><div class="output-heading"><h3>Clinical impression</h3><button class="copy-btn secondary" onclick="copyLGIB(\'lgImpression\')">Copy</button></div><p id="lgImpression">'+escapeHTML(impression)+'</p><div class="output-heading"><h3>Suggested pathway actions</h3><button class="copy-btn secondary" onclick="copyLGIB(\'lgPlan\')">Copy plan</button></div><p><b>'+escapeHTML(pathway)+'</b></p><ol id="lgPlan">'+plan.map(x=>'<li>'+escapeHTML(x)+'</li>').join('')+'</ol><div class="hint">Shock Index: '+si.toFixed(2)+' (HR '+hr+' ÷ SBP '+sbp+'). Oakland components: '+o.parts.map(escapeHTML).join(' · ')+'</div><button class="guideline-trigger" type="button" onclick="openGuidelineModal(\'lgibAnticoagulation\')">▤ Anticoagulation guideline</button>';
+ result.innerHTML=status+scoreHtml+'<hr><div class="output-heading"><h3>Clinical impression</h3><button class="copy-btn secondary" onclick="copyLGIB(\'lgImpression\')">Copy</button></div><p id="lgImpression">'+escapeHTML(impression)+'</p><div class="output-heading"><h3>Suggested pathway actions</h3><button class="copy-btn secondary" onclick="copyLGIB(\'lgPlan\')">Copy plan</button></div><p><b>'+escapeHTML(pathway)+'</b></p><ol id="lgPlan">'+plan.map(x=>'<li>'+escapeHTML(x)+'</li>').join('')+'</ol><div class="hint">Shock Index: '+si.toFixed(2)+' (HR '+hr+' ÷ SBP '+sbp+'). Oakland components: '+o.parts.map(escapeHTML).join(' · ')+'</div>';
  window.lgibCaseContext={presentation,stability,shockIndex:si.toFixed(2),oakland:String(o.score),pathway};
 }
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
