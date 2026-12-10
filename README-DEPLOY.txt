@@ -1,32 +1,10 @@
-ROYAL FREE LONDON – BARNET AUGIB CLINICAL ASSISTANT
-AI GUIDELINES ASSISTANT DEPLOYMENT NOTES
+BARNET GI BLEED ASSISTANT — DEVELOPMENT BUILD 0.3
 
-This package contains:
-- index.html: existing clinical assistant plus AI question panel shown below the generated management plan.
-- netlify/functions/ask-guidelines.js: secure server-side function that calls the OpenAI Responses API and uses the local uploaded AUGIB Word draft plus BSG 2020 and NICE CG141 source extracts.
-- netlify.toml: tells Netlify where the function is located.
+Includes combined UGIB/LGIB dashboard; existing UGIB assessment and AI assistant; UGIB antithrombotic guidance table popup; updated user-supplied LGIB outcomes; LGIB anticoagulation image popup; PWA files.
 
-IMPORTANT: The AI panel will not answer until the Netlify Function is deployed and an API key is configured.
+AI: Existing /.netlify/functions/ask-guidelines endpoint and OPENAI_API_KEY environment-variable approach are preserved. The backend remains UGIB-specific; LGIB AI is not enabled in this build. Do not remove the existing function or expose API keys in client files.
 
-1. Deploy the whole project using a Git-connected Netlify site or Netlify CLI. A static-only drag-and-drop deployment may publish the HTML but will not reliably build/deploy the serverless function.
-2. In Netlify, open Site configuration / Project configuration > Environment variables.
-3. Add OPENAI_API_KEY with your secret OpenAI API key. Never put the key in index.html or share it in chat.
-4. Optional: add OPENAI_MODEL if your API project uses a different supported model. Default in the function is gpt-6.2-astra.
-5. Trigger a new deployment after setting environment variables.
-
-The assistant returns a very short answer with the source first and answer second. It is constrained to the supplied local draft, BSG AUGIB Care Bundle 2020 and NICE CG141 extracts. It should state when a source does not specify a dose or recommendation.
-
-CLINICAL GOVERNANCE:
-- The local Word document supplied for this build is a DRAFT bundle. Confirm the approved current Barnet/Royal Free guideline and antimicrobial policy before clinical use.
-- BSG/NICE content is summarised in the function prompt; update it if the Trust-approved source versions change.
-- Do not enter patient-identifiable information. The website sends only the structured case context currently collected by the form.
-- This is a prototype and requires local clinical safety, information governance and governance approval before use with patients.
+Deploy the whole folder to Netlify after review. This is a development prototype, not an approved clinical device. Obtain local clinical governance and clinical safety approval before patient-care use. Verify LGIB scoring boundaries, local referrals, timings, medication and transfusion advice against current controlled Trust guidance. Do not enter patient-identifiable information.
 
 
-PWA additions
-- App name: Barnet UGIB Assistant
-- manifest.webmanifest, service-worker.js and /icons provide install metadata and icons.
-- Deploy the complete project folder (not just index.html) so the Netlify Function remains available.
-- After deployment, open the HTTPS site on Android Chrome and use Install App. On iPhone, use Safari > Share > Add to Home Screen.
-- The service worker caches only the app shell; the AI endpoint is always network-only. AI chat does not work offline.
-- This PWA package does not include an OpenAI API key. Configure OPENAI_API_KEY as a Netlify environment variable.
+v0.5 updates: LGIB AI form now calls the same /.netlify/functions/ask-guidelines endpoint as UGIB and sends LGIB assessment context. The existing backend file and its UGIB-specific prompt are preserved unchanged; update/generalise it before relying on it for LGIB-specific answers. Transfusion guidance is now shown in a modal button in both pathways. The LGIB source note is placed beneath the LGIB AI box.

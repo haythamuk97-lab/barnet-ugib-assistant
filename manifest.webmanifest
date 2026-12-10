@@ -1,16 +1,26 @@
 {
   "id": "/",
-  "name": "Barnet UGIB Assistant",
-  "short_name": "Barnet UGIB",
-  "description": "Royal Free London – Barnet Hospital Acute Upper GI Bleeding clinical assistant.",
+  "name": "Barnet GI Bleed Assistant",
+  "short_name": "Barnet GI Bleed",
+  "description": "Royal Free London \u2013 Barnet Hospital acute upper and lower gastrointestinal bleeding clinical decision-support prototype.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f2f6f8",
-  "theme_color": "#102b46",
+  "background_color": "#f3f6f8",
+  "theme_color": "#003b5c",
   "icons": [
-    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
